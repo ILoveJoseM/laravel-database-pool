@@ -42,7 +42,7 @@ class PdoPoolManager extends DatabaseManager
      */
     protected $borrows = [];
 
-    /** @var array $yieldCo 因为借不到连接被中断的协程 */
+    /** @var array $yieldCo 因为借不到连接被中断的协程，按连接名分组 */
     private $yieldCo = [];
 
     public function __construct(\Illuminate\Foundation\Application $app, ConnectionFactory $factory, $max = 10)
@@ -71,10 +71,10 @@ class PdoPoolManager extends DatabaseManager
         }
 
         /**
-         * 改成：
-         * 1、没有的时候创建
-         * 2、当前连接都借出去了，且连接数没达到做大连接数创建
-         * 3、如果达到最大连接数且全都借出去了，抛出异常
+         * 连接获取策略：
+         * 1、协程内已有该连接时直接复用
+         * 2、空闲连接为空且借出数未达上限时创建新连接
+         * 3、空闲连接为空且借出数达到上限时，协程挂起等待归还（非协程环境抛出异常）
          */
 
         $borrows = isset($this->borrows[$name]) ? count($this->borrows[$name]) : 0;
@@ -100,15 +100,20 @@ class PdoPoolManager extends DatabaseManager
     {
         if (!$this->isCoroutine()) {
             // 非协程环境，没必要借用，因为是同步执行，用同一个连接就可以
+            if (empty($this->connections[$name])) {
+                throw new \Exception("The number of MySQL connections in the Pool has reached the limit");
+            }
             /** @var \Illuminate\Database\Connection|\stdClass $connection */
             $connection = $this->connections[$name][0];
         } else {
             while (empty($this->connections[$name])) {
-//                throw new \Exception("The number of MySQL connections in the Pool has reached the limit");
                 // 当前连接已借用完，因此记录协程ID，并中断协程等待连接释放
                 $cid = Coroutine::getuid();
-                if (!in_array($cid, $this->yieldCo)) {
-                    array_push($this->yieldCo, $cid);
+                if (!isset($this->yieldCo[$name])) {
+                    $this->yieldCo[$name] = [];
+                }
+                if (!in_array($cid, $this->yieldCo[$name])) {
+                    array_push($this->yieldCo[$name], $cid);
                 }
                 Coroutine::suspend();
             }
@@ -140,8 +145,8 @@ class PdoPoolManager extends DatabaseManager
         array_push($this->connections[$name], $connection);
 
         // 归还完毕后，看有没有中断的协程，有的话唤醒
-        if (!empty($this->yieldCo)) {
-            $cid = array_pop($this->yieldCo);
+        if (!empty($this->yieldCo[$name])) {
+            $cid = array_pop($this->yieldCo[$name]);
             Coroutine::resume($cid);
         }
     }

@@ -25,7 +25,7 @@
 
 #### 使用
 
-找到`config/app.php`文件中的`providers`配置，将`Illuminate\Database\DatabaseServiceProvider::class`替换为`JoseChan\Laravel\Database\Pool\Provider\PoolDatabaseServiceProvider::class`即可
+找到`config/app.php`文件中的`providers`配置，将`Illuminate\Database\DatabaseServiceProvider::class`替换为`JoseChan\Laravel\Database\Pool\Providers\PoolDatabaseServiceProvider::class`即可
 
 ````php
 <?php 
@@ -43,7 +43,7 @@
         Illuminate\Foundation\Providers\ConsoleSupportServiceProvider::class,
         Illuminate\Cookie\CookieServiceProvider::class,
         //自己实现的数据库相关
-        JoseChan\Laravel\Database\Pool\Provider\PoolDatabaseServiceProvider::class,
+        JoseChan\Laravel\Database\Pool\Providers\PoolDatabaseServiceProvider::class,
         // laravel自带的数据库相关注入
 //        Illuminate\Database\DatabaseServiceProvider::class,
         Illuminate\Encryption\EncryptionServiceProvider::class,

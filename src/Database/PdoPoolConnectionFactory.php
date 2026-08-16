@@ -36,6 +36,6 @@ class PdoPoolConnectionFactory extends ConnectionFactory
      */
     private function token()
     {
-        return md5(microtime() . rand(0, 100));
+        return bin2hex(random_bytes(16));
     }
 }

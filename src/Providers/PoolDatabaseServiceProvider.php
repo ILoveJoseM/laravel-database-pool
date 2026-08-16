@@ -14,7 +14,7 @@ use JoseChan\Laravel\Database\Pool\Database\PdoPoolManager;
 
 /**
  * Class PoolDatabaseServiceProvider
- * @package JoseChan\Laravel\Database\Pool\Provider
+ * @package JoseChan\Laravel\Database\Pool\Providers
  */
 class PoolDatabaseServiceProvider extends ServiceProvider
 {
